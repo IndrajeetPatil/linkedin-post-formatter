@@ -47,7 +47,10 @@ const post = $("#post");
 const count = $("#count");
 const copyButton = $<HTMLButtonElement>("#copy");
 const copyStatus = $(".copy .tip");
+const notes = $("#notes");
 const errorBanner = $("#error");
+const unstyledNote = $("#unstyled");
+const unstyledWords = $("#unstyled span");
 const monospaceCode = $<HTMLInputElement>("#monospace-code");
 const preserveLinks = $<HTMLInputElement>("#preserve-links");
 
@@ -165,13 +168,18 @@ const LETTERS = [
 // Its runs of ten digits: bold, double-struck, sans, sans bold, and monospace.
 const DIGITS = ["bold", "", "", "bold", "code"];
 
+// Its 58-character Greek alphabets: bold, italic, bold italic, sans bold, and
+// sans bold italic. md2linkedin writes italic Greek in the serif italic one.
+const GREEK = ["bold", "italic", "bold italic", "bold", "bold italic"];
+
 // The marks a character's style stands for, separated by spaces, or null for
 // a character outside the block.
 function mathStyle(codePoint: number): string | null {
   if (codePoint < 0x1d400 || codePoint > 0x1d7ff) return null;
   if (codePoint < 0x1d6a4)
     return LETTERS[Math.floor((codePoint - 0x1d400) / 52)] ?? "";
-  // Greek letters, which md2linkedin never writes, come before the digits.
+  if (codePoint < 0x1d7ca)
+    return GREEK[Math.floor((codePoint - 0x1d6a8) / 58)] ?? "";
   return DIGITS[Math.floor((codePoint - 0x1d7ce) / 10)] ?? "";
 }
 
@@ -377,6 +385,21 @@ if (!("focusGroup" in HTMLElement.prototype)) {
 
 // ── Conversion ──────────────────────────────────────────────────────────────
 
+// Names at most three of the words with letters Unicode cannot style, such as
+// Devanagari or Chinese, which stay plain however they are formatted.
+const listFormat = new Intl.ListFormat("en-US");
+
+function describeUnstyled(words: string[]) {
+  const quoted = words.slice(0, 3).map((word) => `“${word}”`);
+  const more = words.length - quoted.length;
+  if (more) quoted.push(`${more} more ${more === 1 ? "word" : "words"}`);
+  return `Some letters in ${listFormat.format(quoted)} stay plain: Unicode has no bold, italic, or monospace form of them.`;
+}
+
+function showNotes() {
+  notes.hidden = errorBanner.hidden && unstyledNote.hidden;
+}
+
 const worker = new Worker(new URL("./worker.ts", import.meta.url), {
   type: "module",
 });
@@ -412,10 +435,19 @@ worker.addEventListener(
     errorBanner.hidden = !("error" in data);
     if ("error" in data) {
       errorBanner.textContent = `The converter failed: ${data.error}`;
+      unstyledNote.hidden = true;
+      showNotes();
       result.reject(new Error(data.error));
       return;
     }
-    const { text } = data;
+    const { text, unstyled } = data;
+    unstyledNote.hidden = !unstyled.length;
+    const description = describeUnstyled(unstyled);
+    // The note is a live region; rewriting the same words would repeat it.
+    if (unstyled.length && unstyledWords.textContent !== description) {
+      unstyledWords.textContent = description;
+    }
+    showNotes();
     ready = text;
     result.resolve(text);
     post.textContent = text;

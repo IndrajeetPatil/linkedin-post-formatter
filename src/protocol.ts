@@ -8,5 +8,6 @@ export interface ConvertRequest {
 }
 
 export type ConvertResponse =
-  | { id: number; text: string }
+  // `unstyled` lists the styled words with letters Unicode cannot style.
+  | { id: number; text: string; unstyled: string[] }
   | { id: number; error: string };
