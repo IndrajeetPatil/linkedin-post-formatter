@@ -680,6 +680,17 @@ svg {
   font-size: 0.875rem;
 }
 
+/* Letters Unicode cannot style are a fact about the post, not an error. */
+.note {
+  border-color: var(--color-border);
+  background: var(--color-bg-alt);
+  color: var(--color-text);
+}
+
+.banner + .banner {
+  margin-top: 0.5rem;
+}
+
 /* ── Privacy notice ───────────────────────────────────────────────────────── */
 
 /* The way back shares the first row with the icon buttons. */

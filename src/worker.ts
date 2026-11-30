@@ -12,14 +12,14 @@ const wheels = Object.values(
   }),
 );
 
-const convert = (async () => {
+const md2linkedin = (async () => {
   const pyodide = await loadPyodide({
     indexURL: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`,
   });
   await pyodide.loadPackage(
     wheels.map((url) => new URL(url, location.href).href),
   );
-  return pyodide.pyimport("md2linkedin").convert;
+  return pyodide.pyimport("md2linkedin");
 })();
 
 self.addEventListener(
@@ -27,11 +27,17 @@ self.addEventListener(
   async ({ data }: MessageEvent<ConvertRequest>) => {
     let response: ConvertResponse;
     try {
-      const text: string = (await convert).callKwargs(data.markdown, {
+      const { convert, find_unstyled } = await md2linkedin;
+      const text: string = convert.callKwargs(data.markdown, {
         preserve_links: data.preserveLinks,
         monospace_code: data.monospaceCode,
       });
-      response = { id: data.id, text };
+      const words = find_unstyled.callKwargs(data.markdown, {
+        monospace_code: data.monospaceCode,
+      });
+      const unstyled: string[] = words.toJs();
+      words.destroy();
+      response = { id: data.id, text, unstyled };
     } catch (error) {
       response = { id: data.id, error: String(error) };
     }

@@ -118,6 +118,13 @@ sentence of explanation, and links to the privacy notice and the source.
   subgrid, so the two bars take one height and the editor and the post start
   on the same line.
 
+- **Unstyled-letter note:** when bold, italic, a heading, or code covers
+  letters Unicode cannot style, such as Devanagari or Chinese, a note under
+  the post names up to three of the words and links to the scripts that can
+  be styled. It is information, not an error, so it takes the `bg-alt` tint,
+  a neutral hairline, and ink, and it is a polite live region. It stacks
+  above the rust error banner when both show.
+
 - **Character count:** a `.folio-mark` beside the preview heading; past
   LinkedIn's 3,000-character limit it turns rust and says so in words.
 

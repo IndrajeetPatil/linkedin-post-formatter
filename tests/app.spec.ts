@@ -412,6 +412,74 @@ test("turns pasted Unicode styles into formatting the toolbar can change", async
   await expect(post).toHaveText("𝙘𝙖𝙛𝙚́ 𝙞𝙨 𝙛𝙧𝙚𝙚, 𝗯𝗼𝗹𝗱 and 𝚌𝚘𝚍𝚎");
 });
 
+test("turns pasted Greek styles into formatting", async ({ page }) => {
+  await page.goto("./");
+  const post = page.locator("#post");
+  await expect(post).toContainText("𝗧𝗛𝗥𝗘𝗘", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Clear post" }).click();
+  await expect(post).toHaveText("");
+
+  // The bold, italic, and bold-italic Greek that md2linkedin writes.
+  const editor = page.getByRole("textbox", { name: "Post" });
+  await editor.evaluate((element) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "𝝮𝝻𝝴́𝝲𝝰 𝛼𝛽 𝞨𝞵");
+    const paste = new ClipboardEvent("paste", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(paste, "clipboardData", { value: data });
+    element.dispatchEvent(paste);
+  });
+  await expect(editor.locator("strong").first()).toHaveText("Ωμέγα");
+  await expect(editor.locator("em").first()).toHaveText("αβ");
+  await expect(post).toHaveText("𝝮𝝻𝝴́𝝲𝝰 𝛼𝛽 𝞨𝞵");
+});
+
+test("explains why some scripts stay plain", async ({ page }) => {
+  await page.goto("./");
+  const post = page.locator("#post");
+  await expect(post).toContainText("𝗧𝗛𝗥𝗘𝗘", { timeout: 60_000 });
+  const note = page.locator("#unstyled");
+  await expect(note).toBeHidden();
+
+  const editor = page.getByRole("textbox", { name: "Post" });
+  await editor.fill("");
+  const heading = page.getByRole("button", { name: "Heading", exact: true });
+  if ((await heading.getAttribute("aria-pressed")) === "true") {
+    await heading.click();
+  }
+  // Plain text in any script needs no note.
+  await page.keyboard.type("देवनागरी and ");
+  await expect(post).toHaveText("देवनागरी and");
+  await expect(note).toBeHidden();
+
+  await page.getByRole("button", { name: "Bold" }).click();
+  await page.keyboard.type("देवनागरी 日本語 Ωμέγα");
+  await expect(post).toHaveText("देवनागरी and देवनागरी 日本語 𝝮𝝻𝝴́𝝲𝝰");
+  await expect(note).toHaveText(
+    "Some letters in “देवनागरी” and “日本語” stay plain: Unicode has no bold, italic, or monospace form of them. Which scripts can be styled?",
+  );
+  await expect(
+    note.getByRole("link", { name: "Which scripts can be styled?" }),
+  ).toHaveAttribute(
+    "href",
+    /md2linkedin\/advanced\/#scripts-without-styled-letters$/,
+  );
+
+  // Greek has bold letters but no monospace ones.
+  await page.getByRole("button", { name: "Bold" }).click();
+  await page.getByRole("button", { name: "Inline code" }).click();
+  await page.keyboard.type(" Ωμέγα Привет");
+  await expect(note).toContainText(
+    "“देवनागरी”, “日本語”, “Ωμέγα”, and 1 more word stay plain",
+  );
+
+  await editor.fill("Hello");
+  await expect(post).toHaveText("Hello");
+  await expect(note).toBeHidden();
+});
+
 test("links to a privacy notice and back", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "Privacy" }).click();

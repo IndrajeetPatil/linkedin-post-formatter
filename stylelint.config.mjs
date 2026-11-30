@@ -8,15 +8,15 @@ export default {
   extends: ["@projectwallace/stylelint-plugin/configs/recommended"],
   rules: {
     // Size and count limits.
-    "projectwallace/max-file-size": 15294,
-    "projectwallace/max-lines-of-code": 461,
-    "projectwallace/max-rules": 104,
+    "projectwallace/max-file-size": 15526,
+    "projectwallace/max-lines-of-code": 467,
+    "projectwallace/max-rules": 106,
     "projectwallace/max-atrules": 14,
-    "projectwallace/max-selectors": 124,
-    "projectwallace/max-declarations": 323,
-    "projectwallace/max-comments": [29, { ignoreCopyrightComments: true }],
+    "projectwallace/max-selectors": 126,
+    "projectwallace/max-declarations": 327,
+    "projectwallace/max-comments": [30, { ignoreCopyrightComments: true }],
     "projectwallace/max-comment-size": [
-      3384,
+      3459,
       { ignoreCopyrightComments: true },
     ],
     // The rule accepts integers of at least 1 only; the stylesheet embeds
@@ -29,14 +29,14 @@ export default {
     "projectwallace/max-selector-complexity": 11,
     "projectwallace/max-selectors-per-rule": 3,
     "projectwallace/max-declarations-per-rule": 13,
-    // Averages take integers only: 1.19, 2.95, and 2.45 round up.
+    // Averages take integers only: 1.19, 2.93, and 2.44 round up.
     "projectwallace/max-average-selectors-per-rule": 2,
     "projectwallace/max-average-declarations-per-rule": 3,
     "projectwallace/max-average-selector-complexity": 3,
-    "projectwallace/max-average-selector-specificity": [0, 1.2581, 0.4839],
+    "projectwallace/max-average-selector-specificity": [0, 1.262, 0.4762],
     "projectwallace/max-important-ratio": 0,
     "projectwallace/min-selector-uniqueness-ratio": 0.7419,
-    "projectwallace/min-declaration-uniqueness-ratio": 0.6656,
+    "projectwallace/min-declaration-uniqueness-ratio": 0.6605,
     "projectwallace/max-spacing-resets": 11,
 
     // Design tokens. Most rules accept integers of at least 1, so a kind the

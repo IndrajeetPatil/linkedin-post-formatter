@@ -21,7 +21,8 @@ reader's device.
   text into Markdown. Bold and italic are written as `<strong>` and `<em>`
   tags, since Markdown's `*` and `**` cannot express every overlap of the two.
   Text pasted with Unicode styles, such as a LinkedIn post, becomes plain
-  letters with the matching formatting, so the toolbar can change it.
+  letters with the matching formatting, Greek included, so the toolbar can
+  change it.
 
 - A Web Worker loads Pyodide from jsDelivr and installs three wheels served
   with the page: `md2linkedin`, and its native dependencies `comrak` (Rust)
@@ -30,7 +31,10 @@ reader's device.
   release pinned in `package.json`.
 
 - The worker calls `md2linkedin.convert()` on every edit and returns the
-  text.
+  text, along with the styled words `md2linkedin.find_unstyled()` finds with
+  letters Unicode has no bold, italic, or monospace form of, such as
+  Devanagari, Chinese, Japanese, or Korean. A note under the post names them
+  and links to the scripts that can be styled.
 
 - `privacy/index.html` is a second page, the privacy notice, linked from the
   masthead.
