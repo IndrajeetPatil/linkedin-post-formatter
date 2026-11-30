@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@projectwallace/css-code-quality": "^3.1.5",
+    "@projectwallace/css-code-quality": "^4.0.0",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "typescript": "~7.0.2",
