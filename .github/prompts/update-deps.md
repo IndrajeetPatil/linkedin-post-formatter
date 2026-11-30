@@ -33,6 +33,12 @@ Keep the version pins consistent:
   (`npm view @lhci/cli version`), review its changelog, and update the
   pinned version in the `lighthouse` task of `vite.config.ts`.
 
+- **Stylelint plugin:** after upgrading `@projectwallace/stylelint-plugin`,
+  compare its `recommended` preset and rules directory with
+  `stylelint.config.mjs`; enable every new rule, set each new threshold to the
+  value measured on `src/style.css`, and fix what a new rule flags rather than
+  loosening it.
+
 Do not mirror these versions into GitHub Actions files; `setup-vp` reads
 `.node-version` and `package.json` as its sources of truth.
 

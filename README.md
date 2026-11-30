@@ -46,11 +46,21 @@ vp run wheels     # Cross-compile the Python wheels into src/wheels/ (a few minu
 vp dev            # Development server
 vp check          # Format, lint, and type-check
 vp run test       # Unit tests with coverage
-vp run qa         # Check formatting, types, CSS quality, and unit tests
+vp run qa         # Check formatting, linting, CSS, types, and unit tests
 prek install      # Git hooks from prek.toml (run all: prek run --all-files)
 vp run e2e        # End-to-end tests in Chromium, Firefox, and WebKit
 vp run lighthouse # Build, then Lighthouse CI on the app (needs the wheels and Chrome)
 ```
+
+`vp run stylelint` lints `src/style.css` with the
+[Project Wallace Stylelint plugin](https://github.com/projectwallace/stylelint-plugin),
+and `vp run check` and the `stylelint` Git hook run it. `stylelint.config.mjs`
+enables every rule in the plugin's `recommended` preset as an error, with each
+size, count, uniqueness, and complexity threshold set to the value the
+stylesheet measures today. A failure means the stylesheet grew past its
+budget: reduce the CSS rather than raising a threshold, and when a change
+legitimately moves a number, lower or raise it to the new measurement in the
+same commit.
 
 `vp run lighthouse` serves the build under the `/linkedin-post-formatter/`
 base path that GitHub Pages uses and audits the main page five times with

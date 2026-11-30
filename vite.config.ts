@@ -60,7 +60,7 @@ export default defineConfig({
       check: {
         command: [
           "vp check --deny-warnings --continue-on-error",
-          "vp run css-quality",
+          "vp run stylelint",
         ],
         cache: false,
       },

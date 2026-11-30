@@ -104,8 +104,11 @@ repository:
   uncached.
 
 - Fix failures rather than weakening checks: keep Oxlint's type-aware rules,
-  the end-to-end browser projects, and the Lighthouse thresholds in
-  `.lighthouserc.json` as they are.
+  the end-to-end browser projects, the Lighthouse thresholds in
+  `.lighthouserc.json`, and the Stylelint thresholds in `stylelint.config.mjs`
+  as they are. Those thresholds equal the measured values of `src/style.css`,
+  so a CSS change that moves one updates it to the new measurement in the same
+  commit, and never to a looser margin.
 
 - Never put information in a native `title` attribute: its tooltip is
   hover-only, so keyboard and touch users never see it. Show it visibly or

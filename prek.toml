@@ -54,6 +54,16 @@ entry = "vp check --deny-warnings --continue-on-error"
 files = "\\.([cm]?[jt]sx?|json|css|html|md|ya?ml|toml)$"
 pass_filenames = false
 
+# The stylesheet's size, complexity, and design-token budgets (see
+# stylelint.config.mjs); `vp run check` runs the same check.
+[[repos.hooks]]
+id = "stylelint"
+name = "Stylelint (Project Wallace plugin)"
+language = "system"
+entry = "vp run stylelint"
+files = "(^src/.*\\.css$|^stylelint\\.config\\.mjs$)"
+pass_filenames = false
+
 # Submodules are not allowed.
 [[repos.hooks]]
 id = "forbid-submodules"
