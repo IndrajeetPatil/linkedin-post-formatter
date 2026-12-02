@@ -80,8 +80,9 @@ unchanged.
 ## Overview
 
 One page, two facing panels: the post as the writer formats it, and the
-LinkedIn text it becomes. Everything else stays out of the way — a title, one
-sentence of explanation, and links to the privacy notice and the source.
+LinkedIn text it becomes. Everything else stays out of the way — a title, a
+short summary in `body` size that ends with a bold accessibility warning, and
+links to the privacy notice and the source.
 
 ## Choices
 
