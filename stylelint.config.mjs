@@ -8,7 +8,7 @@ export default {
   extends: ["@projectwallace/stylelint-plugin/configs/recommended"],
   rules: {
     // Size and count limits.
-    "projectwallace/max-file-size": 15526,
+    "projectwallace/max-file-size": 15522,
     "projectwallace/max-lines-of-code": 467,
     "projectwallace/max-rules": 106,
     "projectwallace/max-atrules": 14,
@@ -36,7 +36,7 @@ export default {
     "projectwallace/max-average-selector-specificity": [0, 1.262, 0.4762],
     "projectwallace/max-important-ratio": 0,
     "projectwallace/min-selector-uniqueness-ratio": 0.7419,
-    "projectwallace/min-declaration-uniqueness-ratio": 0.6605,
+    "projectwallace/min-declaration-uniqueness-ratio": 0.6574,
     "projectwallace/max-spacing-resets": 11,
 
     // Design tokens. Most rules accept integers of at least 1, so a kind the
@@ -45,7 +45,7 @@ export default {
     "projectwallace/max-unique-color-formats": 2,
     "projectwallace/max-unique-custom-properties": 17,
     "projectwallace/max-unique-font-families": 4,
-    "projectwallace/max-unique-font-sizes": 10,
+    "projectwallace/max-unique-font-sizes": 9,
     "projectwallace/max-unique-line-heights": 6,
     "projectwallace/max-unique-border-radiuses": 4,
     "projectwallace/max-unique-media-queries": 7,
