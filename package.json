@@ -27,15 +27,15 @@
     "@tiptap/markdown": "^3.35.1",
     "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
-    "lucide": "^1.84.0",
+    "lucide": "^1.86.0",
     "pyodide": "314.0.8"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@projectwallace/stylelint-plugin": "^1.1.1",
     "@types/node": "^26.6.11",
-    "@vitest/coverage-v8": "5.1.1",
-    "stylelint": "^18.1.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "stylelint": "^18.2.0",
     "typescript": "~7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
