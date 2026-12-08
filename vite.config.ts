@@ -87,6 +87,9 @@ export default defineConfig({
   },
   test: {
     reporters: isCI ? ["dot", "github-actions"] : ["default"],
+    // `vitest doctor` recommends worker threads for this suite. Isolation stays
+    // on, so module state still cannot leak between files.
+    pool: "threads",
     // Undo `vi.spyOn` and module mocks before each test so they cannot leak.
     restoreMocks: true,
     unstubGlobals: true,
