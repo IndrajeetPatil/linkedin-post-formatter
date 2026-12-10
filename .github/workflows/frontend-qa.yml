@@ -98,7 +98,7 @@ jobs:
       - name: Workflow audit (zizmor)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --color=always .github/workflows/
+        run: zizmor --pedantic --color=always .github/workflows/
 
       - name: Secret scan (Gitleaks)
         run: gitleaks git --log-opts="--all" --no-banner --redact --verbose --log-level=warn .
