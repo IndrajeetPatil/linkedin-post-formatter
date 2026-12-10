@@ -1,94 +1,15 @@
-minimum_prek_version = "0.5.11"
+minimum_prek_version = "0.5.12"
 default_install_hook_types = ["pre-commit", "pre-push", "commit-msg"]
 default_stages = ["pre-commit"]
 
 [update]
 freeze = true
-cooldown_days = 0
 
 [[repos]]
-repo = "https://github.com/rvben/rumdl-pre-commit"
-rev = "10e90d8bc9f1e08f45b243a79d7340e6d8df4020" # frozen: v0.3.11
+repo = "meta"
 
 [[repos.hooks]]
-id = "rumdl-check"
-
-[[repos]]
-repo = "https://github.com/compilerla/conventional-pre-commit"
-rev = "33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8" # frozen: v4.5.0
-
-# Strict mode also checks merge and fixup messages.
-[[repos.hooks]]
-id = "conventional-pre-commit"
-stages = ["commit-msg"]
-args = ["--strict", "--verbose"]
-
-[[repos]]
-repo = "https://github.com/gitleaks/gitleaks"
-rev = "83d9cd684c87d95d656c1458ef04895a7f1cbd8e" # frozen: v8.30.1
-
-# Scans the staged diff; CI scans the complete history.
-[[repos.hooks]]
-id = "gitleaks"
-
-[[repos]]
-repo = "https://github.com/crate-ci/typos"
-rev = "530a344fe896d73d3051f14d9985d10463c95fba" # frozen: v1.53.0
-
-# Like a bare `typos` run, leaves hidden files and directories (vendored
-# skills, prompts) unchecked.
-[[repos.hooks]]
-id = "typos"
-exclude = "^\\."
-
-[[repos]]
-repo = "local"
-
-# Type-aware linting resolves the app's own dependencies, so this hook runs
-# against the locked node_modules from `vp install`.
-[[repos.hooks]]
-id = "vite-plus"
-name = "Vite+ format, lint, and types"
-language = "system"
-entry = "vp check --deny-warnings --continue-on-error"
-files = "\\.([cm]?[jt]sx?|json|css|html|md|ya?ml|toml)$"
-pass_filenames = false
-
-# The stylesheet's size, complexity, and design-token budgets (see
-# stylelint.config.mjs); `vp run check` runs the same check.
-[[repos.hooks]]
-id = "stylelint"
-name = "Stylelint (Project Wallace plugin)"
-language = "system"
-entry = "vp run stylelint"
-files = "(^src/.*\\.css$|^stylelint\\.config\\.mjs$)"
-pass_filenames = false
-
-# Submodules are not allowed.
-[[repos.hooks]]
-id = "forbid-submodules"
-name = "forbid submodules"
-language = "fail"
-entry = "submodules are not allowed in this repository:"
-types = ["directory"]
-
-[[repos.hooks]]
-id = "typecheck"
-name = "TypeScript type check"
-language = "system"
-entry = "vp run typecheck"
-pass_filenames = false
-always_run = true
-stages = ["pre-push"]
-
-[[repos.hooks]]
-id = "test"
-name = "Unit tests with coverage (Vitest)"
-language = "system"
-entry = "vp run test"
-pass_filenames = false
-always_run = true
-stages = ["pre-push"]
+id = "check-useless-excludes"
 
 [[repos]]
 repo = "builtin"
@@ -99,6 +20,7 @@ id = "trailing-whitespace"
 [[repos.hooks]]
 id = "end-of-file-fixer"
 
+# pnpm writes a multi-document YAML lockfile.
 [[repos.hooks]]
 id = "check-yaml"
 args = ["--allow-multiple-documents"]
@@ -106,10 +28,15 @@ args = ["--allow-multiple-documents"]
 [[repos.hooks]]
 id = "check-toml"
 
-# tsconfig.json is JSONC.
+# tsconfig files are JSONC.
 [[repos.hooks]]
 id = "check-json"
-exclude = "^tsconfig\\.json$"
+exclude = "(^|/)tsconfig(\\.[a-z]+)?\\.json$"
+
+[[repos.hooks]]
+id = "check-jsonc"
+files = "(^|/)tsconfig(\\.[a-z]+)?\\.json$"
+types = ["json"]
 
 [[repos.hooks]]
 id = "check-merge-conflict"
@@ -136,15 +63,111 @@ id = "check-illegal-windows-names"
 id = "mixed-line-ending"
 
 [[repos.hooks]]
+id = "fix-byte-order-marker"
+
+[[repos.hooks]]
 id = "check-added-large-files"
-args = ["--maxkb=1024"]
+args = ["--enforce-all"]
+exclude = "^docs/images/demo\\.gif$"
 
 [[repos.hooks]]
 id = "detect-private-key"
 
 [[repos.hooks]]
-id = "fix-byte-order-marker"
+id = "check-vcs-permalinks"
+
+[[repos.hooks]]
+id = "forbid-new-submodules"
 
 [[repos.hooks]]
 id = "no-commit-to-branch"
-args = ["--branch=main"]
+
+[[repos]]
+repo = "https://github.com/compilerla/conventional-pre-commit"
+rev = "33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8" # frozen: v4.5.0
+
+# Strict mode also checks merge and fixup messages.
+[[repos.hooks]]
+id = "conventional-pre-commit"
+stages = ["commit-msg"]
+args = ["--strict", "--verbose"]
+
+[[repos]]
+repo = "https://github.com/crate-ci/typos"
+rev = "530a344fe896d73d3051f14d9985d10463c95fba" # frozen: v1.53.0
+
+[[repos.hooks]]
+id = "typos"
+args = ["--force-exclude"]
+exclude = "^\\.(agents|github/prompts)/"
+
+[[repos]]
+repo = "https://github.com/rvben/rumdl-pre-commit"
+rev = "0bed07a4161aeba394138efd3aa7ff0eb1e21e99" # frozen: v0.4.1
+
+[[repos.hooks]]
+id = "rumdl-check"
+
+[[repos]]
+repo = "https://github.com/gitleaks/gitleaks"
+rev = "83d9cd684c87d95d656c1458ef04895a7f1cbd8e" # frozen: v8.30.1
+
+# Scans the staged diff; CI scans the complete history.
+[[repos.hooks]]
+id = "gitleaks"
+
+[[repos]]
+repo = "https://github.com/rhysd/actionlint"
+rev = "914e7df21a07ef503a81201c76d2b11c789d3fca" # frozen: v1.7.12
+
+[[repos.hooks]]
+id = "actionlint"
+
+[[repos]]
+repo = "https://github.com/zizmorcore/zizmor-pre-commit"
+rev = "c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8" # frozen: v1.33.1
+
+[[repos.hooks]]
+id = "zizmor"
+args = ["--pedantic"]
+
+[[repos]]
+repo = "local"
+
+# Type-aware linting resolves the app's own dependencies, so this hook runs
+# against the locked node_modules from `vp install`.
+[[repos.hooks]]
+id = "vite-plus"
+name = "Vite+ format, lint, and types"
+language = "system"
+entry = "vp check --deny-warnings --continue-on-error"
+files = "\\.([cm]?[jt]sx?|json|css|html|md|ya?ml|toml)$"
+pass_filenames = false
+
+# The stylesheet's size, complexity, and design-token budgets (see
+# stylelint.config.mjs); `vp run check` runs the same check.
+[[repos.hooks]]
+id = "stylelint"
+name = "Stylelint (Project Wallace plugin)"
+language = "system"
+entry = "vp run stylelint"
+files = "(^src/.*\\.css$|^stylelint\\.config\\.mjs$)"
+pass_filenames = false
+
+[[repos.hooks]]
+id = "typecheck"
+name = "TypeScript type check"
+language = "system"
+entry = "vp run typecheck"
+pass_filenames = false
+always_run = true
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "test"
+name = "Unit tests with coverage (Vitest)"
+language = "system"
+entry = "vp run test"
+pass_filenames = false
+always_run = true
+stages = ["pre-push"]
