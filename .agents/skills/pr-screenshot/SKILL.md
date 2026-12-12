@@ -46,9 +46,10 @@ them to the active pull request using GitHub's native attachment storage
    have one.
 
 2. **Build and serve under the Pages base path:** ensure the wheels exist
-   (`vp run wheels` once), build with `PAGES_BASE=/linkedin-post-formatter/ vp build`,
-   and start `vp preview` (opening `http://localhost:<port>/linkedin-post-formatter/`).
-   Without `PAGES_BASE`, the page loads unstyled.
+   (`vp run wheels` once), export `PAGES_BASE=/linkedin-post-formatter/`, build
+   with `vp build`, and start `vp preview` (opening
+   `http://localhost:<port>/linkedin-post-formatter/`). Without `PAGES_BASE` on
+   both commands, the preview URL 404s or loads unstyled.
 
 3. **Capture states with `agent-browser`:** set the viewport (`1280 720` and
    `390 844`), open the preview URL, and wait for the LinkedIn text pane to
