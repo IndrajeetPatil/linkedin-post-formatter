@@ -19,16 +19,11 @@
 
 ## Learn from mistakes
 
-When a check fails, a reviewer raises a finding, or you notice a mistake in
-your own work, fix it, then ask what led you to it. If `AGENTS.md`, a skill,
-its scripts or templates, a prompt, or a doc gave missing, ambiguous, or
-wrong guidance, correct that guidance in the same pull request, stating the
-general rule rather than the incident. Never weaken a quality gate instead.
+When a check failure, review finding, or mistake exposes missing, ambiguous, or
+wrong guidance in `AGENTS.md`, a skill, a prompt, or a doc, fix the general
+rule in the same pull request rather than recording the incident.
 
 ## Pull requests
-
-Follow these rules without relying on any instructions outside this
-repository:
 
 - Write every commit message and PR title as a Conventional Commit,
   `type(scope): description`, lowercase and imperative, with an allowed type
@@ -65,9 +60,8 @@ repository:
   report the limit. Once usage refreshes, comment `@codex review` once; only
   this case needs the comment.
 
-- Once CI is green and the review gate is met, squash-merge, then verify the
-  merged state. Recheck the head, threads, and checks immediately before
-  merging, and never bypass branch protections.
+- Recheck the current head, review threads, and CI checks immediately before
+  squash-merging, and never bypass branch protections.
 
 - Update a PR branch from `main` only to resolve conflicts or pick up a change
   the PR depends on, never just to bring it up to date. Open, unmerged PR
