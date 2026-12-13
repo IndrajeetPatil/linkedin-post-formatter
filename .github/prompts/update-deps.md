@@ -58,10 +58,12 @@ Pyodide release:
 
 ## GitHub Actions
 
-Check first-party docs and releases for every action in `.github/workflows/`.
-Pin third-party actions by full commit SHA with a `# vX.Y.Z` comment, updating
-both the SHA and the comment on upgrade. Keep `IndrajeetPatil/workflows`
-reusable workflows on `@main`, never a SHA.
+Check first-party docs and releases for every action in `.github/workflows/`
+and check the latest release in `IndrajeetPatil/workflows`
+(`gh release view --repo IndrajeetPatil/workflows`). Pin every action and
+`IndrajeetPatil/workflows` reusable workflow by full commit SHA with a
+`# vX.Y.Z` comment, updating both the SHA and the comment on upgrade; never
+leave any workflow or action on `@main`.
 
 Resolve every tag via the GitHub API (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`),
 including unchanged pins, so every SHA matches the release in its comment.
