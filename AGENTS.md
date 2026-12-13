@@ -110,9 +110,9 @@ rule in the same pull request rather than recording the incident.
   give the control an accessible name.
 
 - Never give a secret to a job that installs or runs project dependencies.
-  Pin third-party actions by full commit SHA with a version comment.
-  First-party reusable workflows from `IndrajeetPatil/workflows` stay on
-  `@main` by design; don't pin them.
+  Pin every action and reusable workflow (including `IndrajeetPatil/workflows`)
+  by full commit SHA with a version comment (`# vX.Y.Z`); never use `@main` or
+  other floating refs.
 
 - Keep `.github/workflows/actions.lock` in sync with the workflows: after any
   `uses:` change, run `vp run actions-lock` (needs the `gh-actions-lock`
