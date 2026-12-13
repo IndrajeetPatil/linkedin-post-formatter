@@ -134,6 +134,15 @@ args = ["--pedantic"]
 [[repos]]
 repo = "local"
 
+# Installs the pinned `gh actions-lock` extension when it is missing.
+[[repos.hooks]]
+id = "actions-lock-verify"
+name = "actions.lock matches workflow dependencies"
+language = "system"
+entry = "bash scripts/actions-lock.sh --verify"
+files = "^\\.github/workflows/"
+pass_filenames = false
+
 # Type-aware linting resolves the app's own dependencies, so this hook runs
 # against the locked node_modules from `vp install`.
 [[repos.hooks]]
