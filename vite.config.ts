@@ -80,7 +80,7 @@ export default defineConfig({
       // against `vp preview` (see .lighthouserc.json). Needs the wheels.
       lighthouse: {
         command:
-          "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.16.1 collect && vp dlx --silent @lhci/cli@0.16.1 assert",
+          "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.17.0 collect && vp dlx --silent @lhci/cli@0.17.0 assert",
         cache: false,
       },
     },
