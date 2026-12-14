@@ -96,7 +96,7 @@ and lockfiles:
 - Update the CLI with `vp update -g agent-browser` (`vp list -g` shows its
   version).
 
-- Run the Skills CLI as `vp dlx skills@1.10.1` (`npx` fails where `devEngines`
+- Run the Skills CLI as `vp dlx skills@1.11.0` (`npx` fails where `devEngines`
   requires pnpm). If `npm view skills version` is newer, review its changelog
   and bump the pin here.
 

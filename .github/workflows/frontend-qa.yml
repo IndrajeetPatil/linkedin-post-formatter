@@ -44,8 +44,8 @@ jobs:
           LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
           TYPOS_VERSION: "1.53.0"
           TYPOS_SHA256: e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
-          RUMDL_VERSION: "0.3.11"
-          RUMDL_SHA256: a6964aad640961f979b13df9a48dff7466ad8ccb38e1838ad76e303564c71f97
+          RUMDL_VERSION: "0.4.2"
+          RUMDL_SHA256: 0e095a6c1f26f59fb9afbd5e330ace2fb6a389f8b04faa808d562d02bd95ea35
           GITLEAKS_VERSION: "8.30.1"
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
           ACTIONLINT_VERSION: "1.7.12"
@@ -104,7 +104,7 @@ jobs:
         run: gitleaks git --log-opts="--all" --no-banner --redact --verbose --log-level=warn .
 
       - name: Install Vite+
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           node-version-file: ".node-version"
           cache: true
