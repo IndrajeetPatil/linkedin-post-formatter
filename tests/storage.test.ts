@@ -1,11 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { load, save } from "../src/storage.ts";
 
 describe("storage", () => {
@@ -31,11 +24,6 @@ describe("storage", () => {
       key: vi.fn<(_index: number) => string | null>((_index: number) => null),
       length: 0,
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   test("loads a stored value", () => {

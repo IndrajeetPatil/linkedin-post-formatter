@@ -59,21 +59,22 @@ test("overrides the system colour scheme and returns to it", async ({
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
-  const background = () =>
-    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const light = await background();
+  const body = page.locator("body");
+  const light = await body.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
 
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(
     page.getByRole("button", { name: "Switch to light theme" }),
   ).toBeVisible();
-  expect(await background()).not.toBe(light);
+  await expect(body).not.toHaveCSS("background-color", light);
 
   // The override survives a reload, and switching back to the system's
   // scheme clears it rather than pinning light.
   await page.reload();
   await page.getByRole("button", { name: "Switch to light theme" }).click();
-  expect(await background()).toBe(light);
+  await expect(body).toHaveCSS("background-color", light);
   expect(
     await page.evaluate(() =>
       localStorage.getItem("linkedin-post-formatter:color-scheme"),
@@ -101,16 +102,10 @@ test("stops at the page edges instead of bouncing past them", async ({
   page,
 }) => {
   await page.goto("./");
-  const overscroll = await page.evaluate(() =>
-    [document.documentElement, document.body].map((element) => {
-      const style = getComputedStyle(element);
-      return [style.overscrollBehaviorX, style.overscrollBehaviorY];
-    }),
-  );
-  expect(overscroll).toEqual([
-    ["none", "none"],
-    ["none", "none"],
-  ]);
+  for (const locator of [page.locator("html"), page.locator("body")]) {
+    await expect(locator).toHaveCSS("overscroll-behavior-x", "none");
+    await expect(locator).toHaveCSS("overscroll-behavior-y", "none");
+  }
 });
 
 test("keeps working when storage is blocked", async ({ page }) => {
