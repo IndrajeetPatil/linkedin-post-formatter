@@ -82,8 +82,8 @@ rule in the same pull request rather than recording the incident.
 
 ## Prompts and skills
 
-- Reusable task prompts live in `.github/prompts/`: `address-review`,
-  `simplify-codebase`, and `update-deps`.
+- Reusable task prompts live in `.github/prompts/`: `address-issues`,
+  `address-review`, `simplify-codebase`, and `update-deps`.
 
 - `.agents/skills/agent-browser/` is vendored upstream and recorded in
   `skills-lock.json`; update it with the Skills CLI as `update-deps`
