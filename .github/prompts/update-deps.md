@@ -56,6 +56,21 @@ Pyodide release:
 - After either change, rebuild with `vp run wheels` and run `vp run e2e` to
   confirm every browser loads the runtime and wheels.
 
+Check whether PyPI provides all the pinned wheels using uv 0.13.13 or later.
+Match the Python version and platform to the target Pyodide release, updating
+the example when either changes. Use `--no-deps` because the app deliberately
+omits the CLI dependency `click`.
+
+```sh
+uv pip compile --no-deps --only-binary :all: \
+  --python-version 3.14 --python-platform wasm32-pyemscripten_2026_0 \
+  wheels/requirements.txt
+```
+
+Missing wheels are expected and do not block the upgrade. If all pins resolve,
+evaluate replacing cross-compilation with wheel downloads and verify the
+downloaded wheels in every browser before removing the build toolchain.
+
 ## GitHub Actions
 
 Check first-party docs and releases for every action in `.github/workflows/`
