@@ -15,7 +15,13 @@ disable = [
   "MD033",
 ]
 
-exclude = ["node_modules", "dist", ".agents", "src/wheels", "coverage"]
+exclude = [
+  "node_modules",
+  "dist",
+  ".agents",
+  "src/wheels",
+  "coverage",
+]
 
 [MD025]
 # Disable frontmatter-title detection. DESIGN.md's frontmatter is a design-token

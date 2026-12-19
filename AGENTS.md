@@ -14,6 +14,11 @@
   The script also pins `pyodide-cli` and `pyodide-build`; upgrade them when a
   new Pyodide release needs newer versions.
 
+- Lists sit one entry per line. Tombi (`tombi.toml`) formats TOML and keeps
+  an array expanded when its last item has a trailing comma; ryl (`.ryl.toml`)
+  forbids YAML flow sequences and mappings such as `[main]`. Both run as prek
+  hooks; Oxfmt formats the other YAML and Markdown.
+
 - Only offer editor formatting that md2linkedin can express in Unicode; it
   has no style for strikethrough, underline, quotes, or rules.
 

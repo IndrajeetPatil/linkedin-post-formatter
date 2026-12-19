@@ -8,10 +8,12 @@ updates:
       default-days: 7
     groups:
       dependencies:
-        patterns: ["*"]
+        patterns:
+          - "*"
         # Pyodide must match the cross-build environment the wheels target,
         # so its upgrades arrive alone.
-        exclude-patterns: ["pyodide"]
+        exclude-patterns:
+          - "pyodide"
 
   - package-ecosystem: pip
     directory: /wheels

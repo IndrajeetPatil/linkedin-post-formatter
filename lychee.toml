@@ -25,7 +25,13 @@ exclude = [
 ]
 
 # Accept these status codes as valid
-accept = [200, 204, 301, 302, 403]
+accept = [
+  200,
+  204,
+  301,
+  302,
+  403,
+]
 
 # If a source link still uses http:// where https:// is available, fail.
 require_https = true

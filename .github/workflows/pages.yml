@@ -4,7 +4,8 @@ name: Pages
 # started by hand.
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     # Nothing here changes the published site.
     paths-ignore:
       - "docs/**"
