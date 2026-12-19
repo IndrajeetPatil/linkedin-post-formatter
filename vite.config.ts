@@ -119,7 +119,14 @@ export default defineConfig({
     trailingComma: "all",
     objectWrap: "preserve",
     singleAttributePerLine: true,
-    ignorePatterns: [...GENERATED, "pnpm-lock.yaml", "skills-lock.json"],
+    ignorePatterns: [
+      ...GENERATED,
+      "pnpm-lock.yaml",
+      "skills-lock.json",
+      // Tombi formats TOML and keeps arrays with a trailing comma expanded,
+      // which Oxfmt would collapse.
+      "**/*.toml",
+    ],
   },
   lint: {
     plugins: [...LINT_PLUGINS],

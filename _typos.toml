@@ -4,15 +4,6 @@
 [default]
 locale = "en-gb"
 
-[files]
-extend-exclude = [
-  "coverage/**",
-  "dist/**",
-  "src/wheels/**",
-  "playwright-report/**",
-  "test-results/**",
-]
-
 [default.extend-identifiers]
 # Standard JavaScript String method; the API name cannot use British spelling.
 normalize = "normalize"
@@ -34,3 +25,12 @@ catalog = "catalog"
 Catalog = "Catalog"
 capitalized = "capitalized"
 optimize = "optimize"
+
+[files]
+extend-exclude = [
+  "coverage/**",
+  "dist/**",
+  "src/wheels/**",
+  "playwright-report/**",
+  "test-results/**",
+]
