@@ -89,7 +89,7 @@ is needed. Privacy pages are excluded.
 
 Validation workflows cache dependencies, the exact Node/Vite+ toolchain,
 and the Pyodide wheels. Lighthouse measurements always run afresh
-(`cache: false` on the Vite+ task).
+(`run.cache: false` in `vite.config.ts`).
 
 The versions of the Python packages live in `wheels/requirements.txt`.
 
