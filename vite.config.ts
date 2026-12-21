@@ -52,7 +52,7 @@ export default defineConfig({
       // Builds under the GitHub Pages base path, then runs Lighthouse CI
       // against `vp preview` (see .lighthouserc.json). Needs the wheels.
       lighthouse:
-        "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.17.0 collect && vp dlx --silent @lhci/cli@0.17.0 assert",
+        "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.18.0 collect && vp dlx --silent @lhci/cli@0.18.0 assert",
     },
   },
   test: {
