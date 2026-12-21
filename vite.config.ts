@@ -1,27 +1,11 @@
 import { defineConfig } from "vite-plus";
 
+// Keep the `fmt` and `lint` blocks as plain literals, without variables, spreads,
+// or function calls: `vp check`, `vp fmt`, and `vp lint` then read them without
+// running this file. Both tools already skip everything in .gitignore (build
+// output, coverage, and reports), so neither block repeats those paths.
+
 const isCI = Boolean(process.env["CI"]);
-
-const GENERATED = [
-  "coverage/**",
-  "dist/**",
-  "playwright-report/**",
-  "test-results/**",
-  "src/wheels/**",
-  ".lighthouseci/**",
-];
-
-const LINT_PLUGINS = [
-  "eslint",
-  "typescript",
-  "unicorn",
-  "oxc",
-  "import",
-  "jsdoc",
-  "promise",
-  "node",
-  "vitest",
-] as const;
 
 // Wheels keep their exact file names, which Pyodide parses for the package
 // name and platform; the versions in those names already bust caches.
@@ -56,33 +40,19 @@ export default defineConfig({
   },
   worker: { format: "es", rolldownOptions: { output: { assetFileNames } } },
   run: {
+    cache: false,
     tasks: {
-      check: {
-        command: [
-          "vp check --deny-warnings --continue-on-error",
-          "vp run stylelint",
-        ],
-        cache: false,
-      },
-      typecheck: {
-        command: "vp check --no-fmt --no-lint",
-        cache: false,
-      },
-      test: {
-        command: "vp test --run --coverage",
-        cache: false,
-      },
-      qa: {
-        command: ["vp run check", "vp run typecheck", "vp run test"],
-        cache: false,
-      },
+      check: [
+        "vp check --deny-warnings --continue-on-error",
+        "vp run stylelint",
+      ],
+      typecheck: "vp check --no-fmt --no-lint",
+      test: "vp test --run --coverage",
+      qa: ["vp run check", "vp run typecheck", "vp run test"],
       // Builds under the GitHub Pages base path, then runs Lighthouse CI
       // against `vp preview` (see .lighthouserc.json). Needs the wheels.
-      lighthouse: {
-        command:
-          "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.17.0 collect && vp dlx --silent @lhci/cli@0.17.0 assert",
-        cache: false,
-      },
+      lighthouse:
+        "PAGES_BASE=/linkedin-post-formatter/ vp build --logLevel warn && vp dlx --silent @lhci/cli@0.17.0 collect && vp dlx --silent @lhci/cli@0.17.0 assert",
     },
   },
   test: {
@@ -120,7 +90,6 @@ export default defineConfig({
     objectWrap: "preserve",
     singleAttributePerLine: true,
     ignorePatterns: [
-      ...GENERATED,
       "pnpm-lock.yaml",
       "skills-lock.json",
       // Tombi formats TOML and keeps arrays with a trailing comma expanded,
@@ -129,7 +98,17 @@ export default defineConfig({
     ],
   },
   lint: {
-    plugins: [...LINT_PLUGINS],
+    plugins: [
+      "eslint",
+      "typescript",
+      "unicorn",
+      "oxc",
+      "import",
+      "jsdoc",
+      "promise",
+      "node",
+      "vitest",
+    ],
     categories: {
       correctness: "error",
       suspicious: "error",
@@ -140,7 +119,6 @@ export default defineConfig({
       node: true,
       builtin: true,
     },
-    ignorePatterns: GENERATED,
     options: {
       typeAware: true,
       typeCheck: true,
