@@ -37,20 +37,17 @@ jobs:
           gh extension install github/gh-actions-lock --pin v0.5.1
           scripts/actions-lock.sh --verify
 
-      # Prebuilt Rust and Go binaries install in seconds, unlike Node-based
-      # equivalents. Each archive is verified against a pinned SHA-256.
+      # Release binaries, each checked against a pinned SHA-256, for the checks
+      # the prek workflow cannot cover: Lychee has no hook, prek would build
+      # Gitleaks from source, and zizmor's online audits need a token that
+      # must not reach hooks defined by the pull request's own prek.toml. The
+      # prek workflow runs every other linter at the revision prek.toml freezes.
       - name: Install pinned QA tools
         env:
           LYCHEE_VERSION: "0.24.2"
           LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
-          TYPOS_VERSION: "1.53.0"
-          TYPOS_SHA256: e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
-          RUMDL_VERSION: "0.4.3"
-          RUMDL_SHA256: e414f025a8577a63c4b635ecce610a40a28f3de7dc6a378f6ee08af5ae321431
           GITLEAKS_VERSION: "8.30.1"
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-          ACTIONLINT_VERSION: "1.7.12"
-          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
           ZIZMOR_VERSION: "1.33.1"
           ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
         run: |
@@ -69,10 +66,7 @@ jobs:
 
           gh_release="https://github.com"
           install_tool lychee "$gh_release/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz" "$LYCHEE_SHA256"
-          install_tool typos "$gh_release/crate-ci/typos/releases/download/v${TYPOS_VERSION}/typos-v${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz" "$TYPOS_SHA256"
-          install_tool rumdl "$gh_release/rvben/rumdl/releases/download/v${RUMDL_VERSION}/rumdl-v${RUMDL_VERSION}-x86_64-unknown-linux-musl.tar.gz" "$RUMDL_SHA256"
           install_tool gitleaks "$gh_release/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "$GITLEAKS_SHA256"
-          install_tool actionlint "$gh_release/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" "$ACTIONLINT_SHA256"
           install_tool zizmor "$gh_release/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz" "$ZIZMOR_SHA256"
 
           echo "$bin_dir" >> "$GITHUB_PATH"
@@ -86,15 +80,6 @@ jobs:
           # shellcheck disable=SC2016
           nohup bash -c 'lychee --no-progress --include-fragments --require-https . > "$RUNNER_TEMP/lychee.log" 2>&1; echo "$?" > "$RUNNER_TEMP/lychee.status"' \
             > /dev/null 2>&1 &
-
-      - name: Spelling (typos)
-        run: typos --color always
-
-      - name: Markdown lint (rumdl)
-        run: rumdl check --color always .
-
-      - name: Workflow lint (actionlint)
-        run: actionlint -color
 
       - name: Workflow audit (zizmor)
         env:
