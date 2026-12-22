@@ -30,12 +30,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Installs the extension here rather than through scripts/actions-lock.sh,
+      # so the token below reaches only this checksum-verified release binary.
+      # Keep the version and checksum in step with the script.
+      - name: Install gh-actions-lock
+        env:
+          ACTIONS_LOCK_VERSION: "v0.5.1"
+          ACTIONS_LOCK_SHA256: "94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a"
+        run: |
+          install_dir="${RUNNER_TEMP}/gh-actions-lock"
+          mkdir -p "$install_dir"
+          curl --fail --location --silent --show-error \
+            "https://github.com/github/gh-actions-lock/releases/download/${ACTIONS_LOCK_VERSION}/linux-amd64" \
+            --output "${install_dir}/gh-actions-lock"
+          echo "${ACTIONS_LOCK_SHA256}  ${install_dir}/gh-actions-lock" | sha256sum --check
+          chmod +x "${install_dir}/gh-actions-lock"
+          cd "$install_dir"
+          gh extension install .
+
+      # The online check needs the read-only token to resolve every locked pin.
       - name: Actions lockfile (gh actions-lock --verify)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh extension install github/gh-actions-lock --pin v0.5.1
-          scripts/actions-lock.sh --verify
+        run: gh actions-lock --verify
 
       # Release binaries, each checked against a pinned SHA-256, for the checks
       # the prek workflow cannot cover: Lychee has no hook, prek would build
@@ -71,15 +88,13 @@ jobs:
 
           echo "$bin_dir" >> "$GITHUB_PATH"
 
-      - name: Start link check (lychee)
-        id: lychee-start
+      # Reads lychee.toml from the repository root. It runs in the foreground,
+      # before any step runs the pull request's code, so no such code can read
+      # the token from lychee's environment.
+      - name: Link check (lychee)
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          # The inner script expands its own variables, so it is single-quoted.
-          # shellcheck disable=SC2016
-          nohup bash -c 'lychee --no-progress --include-fragments --require-https . > "$RUNNER_TEMP/lychee.log" 2>&1; echo "$?" > "$RUNNER_TEMP/lychee.status"' \
-            > /dev/null 2>&1 &
+        run: lychee --no-progress --include-fragments --require-https .
 
       - name: Workflow audit (zizmor)
         env:
@@ -108,18 +123,3 @@ jobs:
 
       - name: Dependency audit (production)
         run: vp pm audit -- --prod
-
-      - name: Link check (lychee)
-        if: ${{ !cancelled() && steps.lychee-start.outcome == 'success' }}
-        run: |
-          for _ in $(seq 1 300); do
-            [[ -f "$RUNNER_TEMP/lychee.status" ]] && break
-            sleep 2
-          done
-          [[ -f "$RUNNER_TEMP/lychee.status" ]] || {
-            echo "::error::lychee did not finish within 10 minutes"
-            cat "$RUNNER_TEMP/lychee.log"
-            exit 1
-          }
-          cat "$RUNNER_TEMP/lychee.log"
-          exit "$(cat "$RUNNER_TEMP/lychee.status")"
