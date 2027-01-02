@@ -56,7 +56,9 @@ export default defineConfig({
     },
   },
   test: {
-    reporters: isCI ? ["dot", "github-actions"] : ["default"],
+    // Only override reporters in CI so Vitest keeps its automatic `agent`
+    // reporter when a coding agent runs tests locally.
+    ...(isCI ? { reporters: ["dot", "github-actions"] } : {}),
     // `vitest doctor` recommends worker threads for this suite. Isolation stays
     // on, so module state still cannot leak between files.
     pool: "threads",
