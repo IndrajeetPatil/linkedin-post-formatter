@@ -22,6 +22,16 @@
 - Only offer editor formatting that md2linkedin can express in Unicode; it
   has no style for strikethrough, underline, quotes, or rules.
 
+## Fast feedback loop
+
+While iterating on JavaScript or TypeScript changes, run `vp install` if
+dependencies change, `vp check --fix` to apply formatting and safe lint fixes,
+`vp run <script>` (or `vpr <script>`) for package tasks, and
+`vp test run --since-last-run` (or `vp test run` when selection is uncertain or
+empty) to verify affected tests quickly. Use `--last-failed` only to retry known
+failures, never after a new edit. Run `vp run qa`, `vp run e2e`,
+`prek run --all-files`, and `lychee .` before opening or pushing a PR.
+
 ## Learn from mistakes
 
 When a check failure, review finding, or mistake exposes missing, ambiguous, or
