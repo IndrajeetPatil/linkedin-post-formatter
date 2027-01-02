@@ -1,10 +1,5 @@
 import "./style.css";
-import {
-  type ChainedCommands,
-  Editor,
-  Extension,
-  type JSONContent,
-} from "@tiptap/core";
+import { type ChainedCommands, Editor, Extension } from "@tiptap/core";
 import BoldMark from "@tiptap/extension-bold";
 import Heading from "@tiptap/extension-heading";
 import ItalicMark from "@tiptap/extension-italic";
@@ -12,6 +7,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import {
   Fragment,
+  type Mark,
   type Node as ProseMirrorNode,
   type Schema,
   Slice,
@@ -31,28 +27,35 @@ import {
   SquareCode,
   Trash2,
 } from "lucide";
+import { allBySelector, bySelector, requireDataset } from "./dom.ts";
 import { drawIcons } from "./masthead.ts";
-import type { ConvertRequest, ConvertResponse } from "./protocol.ts";
+import { type ConvertRequest, ConvertResponseSchema } from "./protocol.ts";
 import sample from "./sample.md?raw";
 import { load, save } from "./storage.ts";
+import {
+  DRAFT_KEY,
+  type DraftContent,
+  type FormatName,
+  FormatNameSchema,
+  loadDraft,
+  parseBooleanFlag,
+  parseHeadingLevel,
+} from "./validation.ts";
 
-const DRAFT_KEY = "linkedin-post-formatter:draft";
 // LinkedIn's limit for a post. Styled letters are two UTF-16 code units each,
 // and counting those rather than code points errs on the side of fitting.
 const POST_LIMIT = 3000;
 
-const $ = <T extends HTMLElement>(selector: string) =>
-  document.querySelector<T>(selector)!;
-const post = $("#post");
-const count = $("#count");
-const copyButton = $<HTMLButtonElement>("#copy");
-const copyStatus = $(".copy .tip");
-const notes = $("#notes");
-const errorBanner = $("#error");
-const unstyledNote = $("#unstyled");
-const unstyledWords = $("#unstyled span");
-const monospaceCode = $<HTMLInputElement>("#monospace-code");
-const preserveLinks = $<HTMLInputElement>("#preserve-links");
+const post = bySelector("#post", HTMLElement);
+const count = bySelector("#count", HTMLElement);
+const copyButton = bySelector("#copy", HTMLButtonElement);
+const copyStatus = bySelector(".copy .tip", HTMLElement);
+const notes = bySelector("#notes", HTMLElement);
+const errorBanner = bySelector("#error", HTMLElement);
+const unstyledNote = bySelector("#unstyled", HTMLElement);
+const unstyledWords = bySelector("#unstyled span", HTMLElement);
+const monospaceCode = bySelector("#monospace-code", HTMLInputElement);
+const preserveLinks = bySelector("#preserve-links", HTMLInputElement);
 
 drawIcons({
   Bold,
@@ -78,7 +81,8 @@ const PostHeading = Heading.extend({
   addNodeView:
     () =>
     ({ node }) => {
-      const dom = document.createElement(`h${Number(node.attrs["level"]) + 2}`);
+      const level = parseHeadingLevel(node.attrs["level"]);
+      const dom = document.createElement(`h${level + 2}`);
       return { dom, contentDOM: dom };
     },
 });
@@ -124,25 +128,6 @@ function unwrapEmojiImages(html: string) {
   return doc.body.innerHTML;
 }
 
-// The draft is kept as the editor's JSON, which reloads exactly; Markdown
-// would lose spaces at some style boundaries. A Markdown draft still loads.
-function loadDraft(): {
-  content: string | JSONContent;
-  contentType: "json" | "markdown";
-} {
-  const draft = load(DRAFT_KEY);
-  if (draft === null) return { content: sample, contentType: "markdown" };
-  try {
-    const doc: unknown = JSON.parse(draft);
-    if ((doc as JSONContent | null)?.type === "doc") {
-      return { content: doc as JSONContent, contentType: "json" };
-    }
-  } catch {
-    // Not JSON, so a Markdown draft.
-  }
-  return { content: draft, contentType: "markdown" };
-}
-
 // Text copied from LinkedIn, or from this page's own output, spells its styles
 // in Unicode Mathematical Alphanumeric letters. md2linkedin restyles only
 // plain letters, so such text would ignore the toolbar. Pasting turns those
@@ -186,18 +171,22 @@ function mathStyle(codePoint: number): string | null {
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" });
 
 function unstyleText(
-  node: ProseMirrorNode,
+  rawText: string,
+  baseMarks: readonly Mark[],
   parent: ProseMirrorNode,
   schema: Schema,
 ) {
   // Graphemes keep an accent with the styled letter before it.
   const chars = Array.from(
-    graphemes.segment(node.text!),
+    graphemes.segment(rawText),
     ({ segment }) => segment,
   );
   // Each character's styles, or null for one with no styled form, such as a
   // space or punctuation, which joins the styles on both sides when they match.
-  const own = chars.map((char) => mathStyle(char.codePointAt(0)!));
+  const own = chars.map((char) => {
+    const codePoint = char.codePointAt(0);
+    return codePoint === undefined ? null : mathStyle(codePoint);
+  });
   const after: (string | null)[] = [];
   for (let i = own.length - 1, next = null; i >= 0; i--) {
     after[i] = next;
@@ -219,10 +208,11 @@ function unstyleText(
       .map((char) => (MATH.test(char) ? char.normalize("NFKC") : char))
       .join("")
       .normalize("NFC");
-    let marks = node.marks;
-    for (const name of styles[start]!.split(" ").filter(Boolean)) {
-      const type = schema.marks[name]!;
-      if (parent.type.allowsMarkType(type))
+    let marks = baseMarks;
+    const style = styles[start] ?? "";
+    for (const name of style.split(" ").filter(Boolean)) {
+      const type = schema.marks[name];
+      if (type && parent.type.allowsMarkType(type))
         marks = type.create().addToSet(marks);
     }
     nodes.push(schema.text(text, marks));
@@ -238,8 +228,9 @@ function unstyleFragment(
 ): Fragment {
   const nodes: ProseMirrorNode[] = [];
   fragment.forEach((node) => {
-    if (node.isText && MATH.test(node.text!)) {
-      nodes.push(...unstyleText(node, parent, schema));
+    const text = node.text;
+    if (node.isText && text !== undefined && MATH.test(text)) {
+      nodes.push(...unstyleText(text, node.marks, parent, schema));
     } else {
       nodes.push(node.copy(unstyleFragment(node.content, node, schema)));
     }
@@ -259,45 +250,53 @@ function unstylePasted(
   );
 }
 
-const editor = new Editor({
-  element: $("#editor"),
-  extensions: [
-    // Only the formatting md2linkedin can express in Unicode is on offer.
-    StarterKit.configure({
-      blockquote: false,
-      bold: false,
-      italic: false,
-      heading: false,
-      horizontalRule: false,
-      strike: false,
-      underline: false,
-      link: { openOnClick: false },
-    }),
-    HtmlBold,
-    HtmlItalic,
-    PostHeading.configure({ levels: [1, 2, 3] }),
-    ClearFormatting,
-    Markdown,
-    Placeholder.configure({ placeholder: "Write your post…" }),
-  ],
-  ...loadDraft(),
-  editorProps: {
-    attributes: {
-      "aria-label": "Post",
-      "aria-multiline": "true",
-      role: "textbox",
+function createEditor(draft: DraftContent): Editor {
+  const options = {
+    element: bySelector("#editor", HTMLElement),
+    extensions: [
+      // Only the formatting md2linkedin can express in Unicode is on offer.
+      StarterKit.configure({
+        blockquote: false,
+        bold: false,
+        italic: false,
+        heading: false,
+        horizontalRule: false,
+        strike: false,
+        underline: false,
+        link: { openOnClick: false },
+      }),
+      HtmlBold,
+      HtmlItalic,
+      PostHeading.configure({ levels: [1, 2, 3] }),
+      ClearFormatting,
+      Markdown,
+      Placeholder.configure({ placeholder: "Write your post…" }),
+    ],
+    editorProps: {
+      attributes: {
+        "aria-label": "Post",
+        "aria-multiline": "true",
+        role: "textbox",
+      },
+      transformPastedHTML: unwrapEmojiImages,
+      transformPasted: unstylePasted,
     },
-    transformPastedHTML: unwrapEmojiImages,
-    transformPasted: unstylePasted,
-  },
-});
+  };
+  try {
+    return new Editor({ ...options, ...draft });
+  } catch {
+    return new Editor({ ...options, content: sample, contentType: "markdown" });
+  }
+}
+
+const editor = createEditor(loadDraft(sample));
 
 type Format = {
   run: (chain: ChainedCommands) => ChainedCommands;
   active: [string, object?];
 };
 
-const formats: Record<string, Format> = {
+const formats: Record<FormatName, Format> = {
   bold: { run: (c) => c.toggleBold(), active: ["bold"] },
   italic: { run: (c) => c.toggleItalic(), active: ["italic"] },
   code: { run: (c) => c.toggleCode(), active: ["code"] },
@@ -314,15 +313,18 @@ const formats: Record<string, Format> = {
   codeBlock: { run: (c) => c.toggleCodeBlock(), active: ["codeBlock"] },
 };
 
-const toolbar = $(".toolbar");
-const buttons = [...toolbar.querySelectorAll<HTMLButtonElement>("button")];
+const toolbar = bySelector(".toolbar", HTMLElement);
+const buttons = allBySelector("button", HTMLButtonElement, toolbar);
 const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent);
 
-const clearButton = $<HTMLButtonElement>("#clear");
-const clearFormattingButton = $<HTMLButtonElement>("#clear-formatting");
+const clearButton = bySelector("#clear", HTMLButtonElement);
+const clearFormattingButton = bySelector(
+  "#clear-formatting",
+  HTMLButtonElement,
+);
 
 for (const button of [...buttons, clearFormattingButton]) {
-  const keys = button.dataset["keys"]!.split("-");
+  const keys = requireDataset(button, "keys").split("-");
   const shortcut = isMac
     ? keys.map((k) => ({ Mod: "⌘", Alt: "⌥", Shift: "⇧" })[k] ?? k).join("")
     : keys.map((k) => ({ Mod: "Ctrl" })[k] ?? k).join("+");
@@ -336,9 +338,14 @@ for (const button of [...buttons, clearFormattingButton]) {
   button.addEventListener("mousedown", (event) => event.preventDefault());
 }
 
-for (const button of buttons) {
+const toolbarButtons = buttons.map((button) => ({
+  button,
+  format: formats[FormatNameSchema.parse(button.dataset["format"])],
+}));
+
+for (const { button, format } of toolbarButtons) {
   button.addEventListener("click", () => {
-    formats[button.dataset["format"]!]!.run(editor.chain().focus()).run();
+    format.run(editor.chain().focus()).run();
   });
 }
 
@@ -355,10 +362,8 @@ clearButton.addEventListener("click", () => {
 function syncToolbar() {
   clearButton.ariaDisabled = String(editor.isEmpty);
   clearFormattingButton.ariaDisabled = String(editor.isEmpty);
-  for (const button of buttons) {
-    button.ariaPressed = String(
-      editor.isActive(...formats[button.dataset["format"]!]!.active),
-    );
+  for (const { button, format } of toolbarButtons) {
+    button.ariaPressed = String(editor.isActive(...format.active));
   }
 }
 
@@ -369,7 +374,9 @@ if (!("focusGroup" in HTMLElement.prototype)) {
     for (const b of buttons) b.tabIndex = b === target ? 0 : -1;
   });
   toolbar.addEventListener("keydown", (event) => {
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const active = document.activeElement;
+    if (!(active instanceof HTMLButtonElement)) return;
+    const i = buttons.indexOf(active);
     const n = buttons.length;
     const next = {
       ArrowRight: (i + 1) % n,
@@ -379,7 +386,7 @@ if (!("focusGroup" in HTMLElement.prototype)) {
     }[event.key];
     if (i < 0 || next === undefined) return;
     event.preventDefault();
-    buttons[next]!.focus();
+    buttons[next]?.focus();
   });
 }
 
@@ -389,7 +396,7 @@ if (!("focusGroup" in HTMLElement.prototype)) {
 // Devanagari or Chinese, which stay plain however they are formatted.
 const listFormat = new Intl.ListFormat("en-US");
 
-function describeUnstyled(words: string[]) {
+function describeUnstyled(words: readonly string[]) {
   const quoted = words.slice(0, 3).map((word) => `“${word}”`);
   const more = words.length - quoted.length;
   if (more) quoted.push(`${more} more ${more === 1 ? "word" : "words"}`);
@@ -427,39 +434,39 @@ function convert() {
   worker.postMessage(request);
 }
 
-worker.addEventListener(
-  "message",
-  ({ data }: MessageEvent<ConvertResponse>) => {
-    // Replies arrive in order; skip any that a newer edit has superseded.
-    if (data.id !== latest) return;
-    errorBanner.hidden = !("error" in data);
-    if ("error" in data) {
-      errorBanner.textContent = `The converter failed: ${data.error}`;
-      unstyledNote.hidden = true;
-      showNotes();
-      result.reject(new Error(data.error));
-      return;
-    }
-    const { text, unstyled } = data;
-    unstyledNote.hidden = !unstyled.length;
-    const description = describeUnstyled(unstyled);
-    // The note is a live region; rewriting the same words would repeat it.
-    if (unstyled.length && unstyledWords.textContent !== description) {
-      unstyledWords.textContent = description;
-    }
+worker.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
+  const parsed = ConvertResponseSchema.safeParse(data);
+  if (!parsed.success) return;
+  const reply = parsed.data;
+  // Replies arrive in order; skip any that a newer edit has superseded.
+  if (reply.id !== latest) return;
+  errorBanner.hidden = !("error" in reply);
+  if ("error" in reply) {
+    errorBanner.textContent = `The converter failed: ${reply.error}`;
+    unstyledNote.hidden = true;
     showNotes();
-    ready = text;
-    result.resolve(text);
-    post.textContent = text;
-    post.classList.toggle("empty", !text);
-    copyButton.ariaDisabled = String(!text);
-    // The trailing newline the converter ends with is not part of the post.
-    const length = text.trimEnd().length;
-    const over = length > POST_LIMIT;
-    count.classList.toggle("over", over);
-    count.textContent = `${length.toLocaleString("en-GB")} / ${POST_LIMIT.toLocaleString("en-GB")}${over ? ", too long for a post" : ""}`;
-  },
-);
+    result.reject(new Error(reply.error));
+    return;
+  }
+  const { text, unstyled } = reply;
+  unstyledNote.hidden = !unstyled.length;
+  const description = describeUnstyled(unstyled);
+  // The note is a live region; rewriting the same words would repeat it.
+  if (unstyled.length && unstyledWords.textContent !== description) {
+    unstyledWords.textContent = description;
+  }
+  showNotes();
+  ready = text;
+  result.resolve(text);
+  post.textContent = text;
+  post.classList.toggle("empty", !text);
+  copyButton.ariaDisabled = String(!text);
+  // The trailing newline the converter ends with is not part of the post.
+  const length = text.trimEnd().length;
+  const over = length > POST_LIMIT;
+  count.classList.toggle("over", over);
+  count.textContent = `${length.toLocaleString("en-GB")} / ${POST_LIMIT.toLocaleString("en-GB")}${over ? ", too long for a post" : ""}`;
+});
 
 editor.on("transaction", syncToolbar);
 editor.on("update", () => {
@@ -468,8 +475,8 @@ editor.on("update", () => {
 });
 for (const option of [monospaceCode, preserveLinks]) {
   const key = `linkedin-post-formatter:${option.id}`;
-  const saved = load(key);
-  if (saved) option.checked = saved === "true";
+  const saved = parseBooleanFlag(load(key));
+  if (saved !== null) option.checked = saved;
   option.addEventListener("change", () => {
     save(key, String(option.checked));
     convert();

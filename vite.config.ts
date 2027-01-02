@@ -70,7 +70,7 @@ export default defineConfig({
       provider: "v8",
       reportsDirectory: "coverage",
       reporter: ["text", "html", "json"],
-      include: ["src/storage.ts"],
+      include: ["src/protocol.ts", "src/storage.ts", "src/validation.ts"],
       thresholds: {
         statements: 100,
         branches: 100,
@@ -176,7 +176,7 @@ export default defineConfig({
 
       // TypeScript idioms in DOM and third-party libraries.
       "typescript/no-unnecessary-type-parameters": "off",
-      "typescript/no-unsafe-type-assertion": "off",
+      "typescript/no-unsafe-type-assertion": "error",
 
       // Dedicated tools.
       "sort-imports": "off",

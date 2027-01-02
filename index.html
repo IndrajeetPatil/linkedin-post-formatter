@@ -10,12 +10,17 @@
       name="color-scheme"
       content="light dark"
     />
-    <!-- Applies a stored theme override before first paint; src/main.ts owns the toggle. -->
+    <!-- Applies a stored theme override before first paint; src/masthead.ts owns the toggle. -->
     <script>
       try {
-        document.querySelector('meta[name="color-scheme"]').content =
-          localStorage.getItem("linkedin-post-formatter:color-scheme") ??
-          "light dark";
+        const theme = localStorage.getItem(
+          "linkedin-post-formatter:color-scheme",
+        );
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+          meta.content =
+            theme === "light" || theme === "dark" ? theme : "light dark";
+        }
       } catch {}
     </script>
     <!-- Google Analytics, as on every page of www.indrapatil.com (see its
