@@ -149,7 +149,8 @@ test("copies the latest edit while it is still converting", async ({
     // oxlint-disable-next-line typescript/unbound-method -- called with `this` below.
     const send = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: unknown) {
-      const delay = (globalThis as { replyDelay?: number }).replyDelay ?? 0;
+      const rawDelay = Reflect.get(globalThis, "replyDelay");
+      const delay = typeof rawDelay === "number" ? rawDelay : 0;
       setTimeout(() => {
         send.call(this, message);
       }, delay);
@@ -160,7 +161,7 @@ test("copies the latest edit while it is still converting", async ({
   await expect(post).toContainText("𝗧𝗛𝗥𝗘𝗘", { timeout: 60_000 });
 
   await page.evaluate(() => {
-    (globalThis as { replyDelay?: number }).replyDelay = 1500;
+    Reflect.set(globalThis, "replyDelay", 1500);
   });
   await page.getByRole("textbox", { name: "Post" }).fill("Fresh text");
   await page.getByRole("button", { name: "Copy text" }).click();
@@ -230,10 +231,10 @@ test("describes itself to search engines and link previews", async ({
     "content",
     `${site}social-card.png`,
   );
-  const data = JSON.parse(
+  const data: unknown = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ??
       "",
-  ) as unknown;
+  );
   expect(data).toMatchObject({ "@type": "WebApplication", url: site });
 
   // The card and the sitemap ship with the build.
@@ -494,4 +495,43 @@ test("links to a privacy notice and back", async ({ page }) => {
 
   await page.getByRole("link", { name: "← LinkedIn Post Formatter" }).click();
   await expect(page.getByRole("textbox", { name: "Post" })).toBeVisible();
+});
+
+test("ignores corrupted localStorage values without crashing", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "linkedin-post-formatter:draft",
+      JSON.stringify({ type: "doc", content: "corrupted" }),
+    );
+    localStorage.setItem("linkedin-post-formatter:color-scheme", "sepia");
+    localStorage.setItem("linkedin-post-formatter:monospace-code", "invalid");
+    localStorage.setItem("linkedin-post-formatter:preserve-links", "invalid");
+  });
+  await page.reload();
+  const post = page.locator("#post");
+  await expect(post).toContainText("corrupted", { timeout: 60_000 });
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute(
+    "content",
+    "light dark",
+  );
+  await expect(page.getByLabel("Monospace code")).toBeChecked();
+  await expect(page.getByLabel("Keep links")).not.toBeChecked();
+
+  // Unknown TipTap node types also load without crashing the editor.
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "linkedin-post-formatter:draft",
+      JSON.stringify({ type: "doc", content: [{ type: "unknownNode" }] }),
+    );
+  });
+  await page.reload();
+  await expect(page.locator("#count")).toHaveText("0 / 3,000", {
+    timeout: 60_000,
+  });
+  await expect(post).toHaveText("");
+  await page.getByRole("textbox", { name: "Post" }).fill("Recovered");
+  await expect(post).toHaveText("Recovered");
 });

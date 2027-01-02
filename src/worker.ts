@@ -1,7 +1,12 @@
 // Runs the md2linkedin Python package in Pyodide, off the main thread so the
 // editor stays responsive while CPython downloads and compiles.
 import { loadPyodide, version } from "pyodide";
-import type { ConvertRequest, ConvertResponse } from "./protocol.ts";
+import { z } from "zod/mini";
+import {
+  ConvertRequestSchema,
+  type ConvertResponse,
+  UnstyledWordsSchema,
+} from "./protocol.ts";
 
 // The wheels scripts/build-wheels.sh cross-compiled for this Pyodide release.
 const wheels = Object.values(
@@ -22,25 +27,31 @@ const md2linkedin = (async () => {
   return pyodide.pyimport("md2linkedin");
 })();
 
-self.addEventListener(
-  "message",
-  async ({ data }: MessageEvent<ConvertRequest>) => {
-    let response: ConvertResponse;
+self.addEventListener("message", async ({ data }: MessageEvent<unknown>) => {
+  const parsed = ConvertRequestSchema.safeParse(data);
+  if (!parsed.success) return;
+  const request = parsed.data;
+  let response: ConvertResponse;
+  try {
+    const { convert, find_unstyled } = await md2linkedin;
+    const text = z.string().parse(
+      convert.callKwargs(request.markdown, {
+        preserve_links: request.preserveLinks,
+        monospace_code: request.monospaceCode,
+      }),
+    );
+    const words = find_unstyled.callKwargs(request.markdown, {
+      monospace_code: request.monospaceCode,
+    });
+    let unstyled: readonly string[];
     try {
-      const { convert, find_unstyled } = await md2linkedin;
-      const text: string = convert.callKwargs(data.markdown, {
-        preserve_links: data.preserveLinks,
-        monospace_code: data.monospaceCode,
-      });
-      const words = find_unstyled.callKwargs(data.markdown, {
-        monospace_code: data.monospaceCode,
-      });
-      const unstyled: string[] = words.toJs();
+      unstyled = UnstyledWordsSchema.parse(words.toJs());
+    } finally {
       words.destroy();
-      response = { id: data.id, text, unstyled };
-    } catch (error) {
-      response = { id: data.id, error: String(error) };
     }
-    self.postMessage(response);
-  },
-);
+    response = { id: request.id, text, unstyled };
+  } catch (error) {
+    response = { id: request.id, error: String(error) };
+  }
+  self.postMessage(response);
+});

@@ -1,8 +1,13 @@
 // The masthead every page shares: its icons, and the colour scheme toggle.
 import { createIcons, type IconNode, Moon, ShieldCheck, Sun } from "lucide";
+import { bySelector } from "./dom.ts";
 import { load, save } from "./storage.ts";
-
-const THEME_KEY = "linkedin-post-formatter:color-scheme";
+import {
+  parseTheme,
+  THEME_KEY,
+  type Theme,
+  ThemeSchema,
+} from "./validation.ts";
 
 // Draws the masthead's icons with any the page adds.
 export function drawIcons(icons: Record<string, IconNode> = {}) {
@@ -17,18 +22,18 @@ export function drawIcons(icons: Record<string, IconNode> = {}) {
 // system's scheme clears the override rather than pinning it. CSS maps the
 // meta tag to `color-scheme`, and an inline script in each page's head
 // applies a stored override before first paint.
-const schemeMeta = document.querySelector<HTMLMetaElement>(
-  'meta[name="color-scheme"]',
-)!;
+const schemeMeta = bySelector('meta[name="color-scheme"]', HTMLMetaElement);
+const themeToggle = bySelector("#theme-toggle", HTMLButtonElement);
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
-const applyScheme = () =>
-  (schemeMeta.content = load(THEME_KEY) ?? "light dark");
+const applyScheme = () => {
+  schemeMeta.content = parseTheme(load(THEME_KEY));
+};
 
-document.querySelector("#theme-toggle")!.addEventListener("click", () => {
-  const system = systemDark.matches ? "dark" : "light";
-  const shown =
-    schemeMeta.content === "light dark" ? system : schemeMeta.content;
-  const target = shown === "dark" ? "light" : "dark";
+themeToggle.addEventListener("click", () => {
+  const system: Theme = systemDark.matches ? "dark" : "light";
+  const current = ThemeSchema.safeParse(schemeMeta.content);
+  const shown: Theme = current.success ? current.data : system;
+  const target: Theme = shown === "dark" ? "light" : "dark";
   const override = target === system ? null : target;
   save(THEME_KEY, override);
   schemeMeta.content = override ?? "light dark";
